@@ -58,14 +58,18 @@ def generate_dataset(num_sims, length, sample_freq):
     charges_all = []
     for i in range(num_sims):
         t = time.time()
-        loc, vel, edges, charges = sim.sample_trajectory(T=length, sample_freq=sample_freq)
+        trajectory = sim.sample_trajectory(T=length, sample_freq=sample_freq)
+        if args.simulation == 'charged':
+            loc, vel, edges, charges = trajectory
+            charges_all.append(charges)
+        else:
+            loc, vel, edges = trajectory
         if i % 100 == 0:
             print(f"Iter: {i}, Simulation time: {time.time() - t}")
         loc_all.append(loc)
         vel_all.append(vel)
         edges_all.append(edges)
-        charges_all.append(charges)
-    charges_all = np.stack(charges_all)
+    charges_all = np.stack(charges_all) if charges_all else None
     loc_all = np.stack(loc_all)
     vel_all = np.stack(vel_all)
     edges_all = np.stack(edges_all)
@@ -86,17 +90,13 @@ if __name__ == "__main__":
     loc_test, vel_test, edges_test, charges_test = generate_dataset(
         args.num_test, args.length_test, args.sample_freq)
 
-    np.save('loc_train' + suffix + '.npy', loc_train)
-    np.save('vel_train' + suffix + '.npy', vel_train)
-    np.save('edges_train' + suffix + '.npy', edges_train)
-    np.save('charges_train' + suffix + '.npy', charges_train)
-
-    np.save('loc_valid' + suffix + '.npy', loc_valid)
-    np.save('vel_valid' + suffix + '.npy', vel_valid)
-    np.save('edges_valid' + suffix + '.npy', edges_valid)
-    np.save('charges_valid' + suffix + '.npy', charges_valid)
-
-    np.save('loc_test' + suffix + '.npy', loc_test)
-    np.save('vel_test' + suffix + '.npy', vel_test)
-    np.save('edges_test' + suffix + '.npy', edges_test)
-    np.save('charges_test' + suffix + '.npy', charges_test)
+    for split, loc, vel, edges, charges in (
+        ('train', loc_train, vel_train, edges_train, charges_train),
+        ('valid', loc_valid, vel_valid, edges_valid, charges_valid),
+        ('test', loc_test, vel_test, edges_test, charges_test),
+    ):
+        np.save('loc_' + split + suffix + '.npy', loc)
+        np.save('vel_' + split + suffix + '.npy', vel)
+        np.save('edges_' + split + suffix + '.npy', edges)
+        if charges is not None:
+            np.save('charges_' + split + suffix + '.npy', charges)
